@@ -9,6 +9,7 @@ import 'core/services/image_cache_service.dart';
 import 'presentation/providers/wallpaper_provider.dart';
 import 'presentation/providers/download_provider.dart';
 import 'presentation/providers/cache_provider.dart';
+import 'presentation/providers/batch_operations_provider.dart';
 import 'presentation/screens/wallpaper_list_screen.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -48,6 +49,9 @@ void main() async {
         ),
         ChangeNotifierProvider(
           create: (_) => CacheProvider(imageCacheService),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => BatchOperationsProvider(),
         ),
       ],
       child: const MyApp(),

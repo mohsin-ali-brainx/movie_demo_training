@@ -5,6 +5,7 @@ import '../providers/wallpaper_provider.dart';
 import '../../core/services/image_cache_service.dart';
 import 'wallpaper_detail_screen.dart';
 import 'cache_settings_screen.dart';
+import 'batch_operations_screen.dart';
 
 class WallpaperListScreen extends StatefulWidget {
   const WallpaperListScreen({super.key});
@@ -57,6 +58,18 @@ class _WallpaperListScreenState extends State<WallpaperListScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.batch_prediction),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const BatchOperationsScreen(),
+                ),
+              );
+            },
+            tooltip: 'Batch Operations',
+          ),
           IconButton(
             icon: const Icon(Icons.storage),
             onPressed: () {
