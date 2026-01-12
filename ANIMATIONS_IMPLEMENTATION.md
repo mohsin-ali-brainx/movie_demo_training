@@ -294,3 +294,4 @@ The app now features smooth, professional animations that enhance user experienc
 - **Implicit animations** add polish to interactions
 - **All animations** are performant and follow Flutter best practices
 
+

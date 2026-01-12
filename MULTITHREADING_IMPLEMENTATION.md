@@ -114,3 +114,4 @@ Future<void> compressImageAsync() async {
 4. **I/O operations** (network, file) can use async/await
 5. **UI thread** must remain free for smooth experience
 
+
