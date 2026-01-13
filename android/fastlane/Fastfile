@@ -1,6 +1,43 @@
 default_platform(:android)
 
 platform :android do
+  before_all do
+    sh("cd ../.. && flutter clean")
+    sh("cd ../.. && flutter pub get")
+  end
+
+  desc "Check code formatting"
+  lane :check_format do
+    sh("cd ../.. && dart format --set-exit-if-changed .")
+    UI.success("✅ Code formatting check passed")
+  end
+
+  desc "Run static analysis (lint)"
+  lane :analyze do
+    sh("cd ../.. && flutter analyze")
+    UI.success("✅ Static analysis passed")
+  end
+
+  desc "Run unit tests"
+  lane :test do
+    sh("cd ../.. && flutter test --coverage")
+    UI.success("✅ All tests passed")
+  end
+
+  desc "Check for dependency conflicts"
+  lane :check_dependencies do
+    sh("cd ../.. && flutter pub outdated")
+    UI.success("✅ Dependency check completed")
+  end
+
+  desc "Run all quality checks (format, analyze, test)"
+  lane :quality_checks do
+    check_format
+    analyze
+    test
+    UI.success("✅ All quality checks passed")
+  end
+
   desc "Build Android APK (Debug)"
   lane :build_apk_debug do
     sh("cd ../.. && flutter build apk --debug")
@@ -21,6 +58,13 @@ platform :android do
     build_apk_debug
     build_apk_release
     build_bundle
+  end
+
+  desc "Complete CI pipeline: quality checks + build"
+  lane :ci do
+    quality_checks
+    build_all
+    UI.success("✅ CI pipeline completed successfully")
   end
 end
 

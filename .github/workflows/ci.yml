@@ -20,6 +20,9 @@ jobs:
           channel: 'stable'
           cache: true
       
+      - name: Clean Flutter build
+        run: flutter clean
+      
       - name: Install dependencies
         run: flutter pub get
       
@@ -51,9 +54,6 @@ jobs:
           channel: 'stable'
           cache: true
       
-      - name: Install dependencies
-        run: flutter pub get
-      
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -65,10 +65,10 @@ jobs:
         run: |
           bundle install
       
-      - name: Build with Fastlane
+      - name: Run CI with Fastlane (quality checks + build)
         working-directory: android
         run: |
-          bundle exec fastlane build_all
+          bundle exec fastlane ci
       
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
@@ -107,9 +107,6 @@ jobs:
           channel: 'stable'
           cache: true
       
-      - name: Install dependencies
-        run: flutter pub get
-      
       - name: Install CocoaPods dependencies
         run: |
           cd ios
@@ -126,10 +123,10 @@ jobs:
         run: |
           bundle install
       
-      - name: Build with Fastlane
+      - name: Run CI with Fastlane (quality checks + build)
         working-directory: ios
         run: |
-          bundle exec fastlane build_all
+          bundle exec fastlane ci
       
       - name: Upload iOS Debug artifacts
         uses: actions/upload-artifact@v4
