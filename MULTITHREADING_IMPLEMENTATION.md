@@ -115,3 +115,4 @@ Future<void> compressImageAsync() async {
 5. **UI thread** must remain free for smooth experience
 
 
+

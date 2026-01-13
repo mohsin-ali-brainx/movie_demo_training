@@ -295,3 +295,4 @@ The app now features smooth, professional animations that enhance user experienc
 - **All animations** are performant and follow Flutter best practices
 
 
+
