@@ -1,0 +1,20 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Build iOS app (Debug) - No code signing"
+  lane :build_debug do
+    sh("cd ../.. && flutter build ios --debug --no-codesign")
+  end
+
+  desc "Build iOS app (Release) - No code signing"
+  lane :build_release do
+    sh("cd ../.. && flutter build ios --release --no-codesign")
+  end
+
+  desc "Build all iOS variants (Debug and Release)"
+  lane :build_all do
+    build_debug
+    build_release
+  end
+end
+

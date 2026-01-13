@@ -1,0 +1,26 @@
+default_platform(:android)
+
+platform :android do
+  desc "Build Android APK (Debug)"
+  lane :build_apk_debug do
+    sh("cd ../.. && flutter build apk --debug")
+  end
+
+  desc "Build Android APK (Release)"
+  lane :build_apk_release do
+    sh("cd ../.. && flutter build apk --release")
+  end
+
+  desc "Build Android App Bundle (Release)"
+  lane :build_bundle do
+    sh("cd ../.. && flutter build appbundle --release")
+  end
+
+  desc "Build all variants (APK Debug, APK Release, AAB Release)"
+  lane :build_all do
+    build_apk_debug
+    build_apk_release
+    build_bundle
+  end
+end
+
