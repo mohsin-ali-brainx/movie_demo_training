@@ -1,152 +1,110 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../models/wallpaper_model.dart';
+import 'pexels_api_client.dart';
 
 abstract class WallpaperRemoteDataSource {
   Future<List<WallpaperModel>> getWallpapers({int page = 1});
 }
 
 class WallpaperRemoteDataSourceImpl implements WallpaperRemoteDataSource {
-  final Dio dio;
+  final PexelsApiClient apiClient;
 
-  WallpaperRemoteDataSourceImpl(this.dio);
+  WallpaperRemoteDataSourceImpl(this.apiClient);
 
   @override
   Future<List<WallpaperModel>> getWallpapers({int page = 1}) async {
     final List<WallpaperModel> wallpapers = [];
 
-    const pexelsApiKey = String.fromEnvironment(
-      'PEXELS_API_KEY',
-      defaultValue: 'JxZosWM27SCWsznjz5N5Ony6fN8GIAviyBF0SSY9OQN7hKxuTiPMhCtV',
-    );
+    int retryCount = 0;
+    const maxRetries = 2;
 
-    if (pexelsApiKey.isNotEmpty) {
-      int retryCount = 0;
-      const maxRetries = 2;
-      
-      while (retryCount <= maxRetries) {
-        try {
-          if (retryCount > 0) {
-            debugPrint('Retrying... (attempt ${retryCount + 1})');
-            await Future.delayed(Duration(seconds: retryCount * 2));
-          } else {
-            debugPrint('Fetching photos from Pexels (page $page)...');
+    while (retryCount <= maxRetries) {
+      try {
+        if (retryCount > 0) {
+          debugPrint('Retrying... (attempt ${retryCount + 1})');
+          await Future.delayed(Duration(seconds: retryCount * 2));
+        } else {
+          debugPrint('Fetching photos from Pexels (page $page)...');
+        }
+
+        final response = await apiClient.searchPhotos(
+          query: 'wallpaper',
+          perPage: 15,
+          page: page,
+        );
+
+        debugPrint('Found ${response.photos.length} photos');
+
+        for (final photo in response.photos) {
+          final thumbnailUrl = photo.src.medium.isNotEmpty
+              ? photo.src.medium
+              : photo.src.small.isNotEmpty
+                  ? photo.src.small
+                  : photo.src.large;
+
+          final fullImageUrl = photo.src.original.isNotEmpty
+              ? photo.src.original
+              : photo.src.large2x.isNotEmpty
+                  ? photo.src.large2x
+                  : photo.src.large;
+
+          if (thumbnailUrl.isNotEmpty && fullImageUrl.isNotEmpty) {
+            wallpapers.add(WallpaperModel(
+              id: photo.id.toString(),
+              title: photo.alt ?? 'Wallpaper ${photo.id}',
+              thumbnailUrl: thumbnailUrl,
+              fullImageUrl: fullImageUrl,
+              hero: photo.photographer,
+            ));
+            debugPrint('✓ Added photo: ${photo.alt ?? photo.id}');
           }
-          
-          final response = await dio.get(
-            'https://api.pexels.com/v1/search',
-            queryParameters: {
-              'query': 'wallpaper',
-              'per_page': 15,
-              'page': page,
-            },
-            options: Options(
-              headers: {
-                'Authorization': pexelsApiKey,
-              },
-              validateStatus: (status) => status! < 500,
-            ),
-          );
+        }
 
-        debugPrint('Response status: ${response.statusCode}');
+        debugPrint('Total wallpapers added: ${wallpapers.length}');
+        break;
+      } catch (e) {
+        debugPrint('✗ Exception fetching photos: $e');
+        if (e is DioException) {
+          debugPrint('Dio Error Type: ${e.type}');
+          debugPrint('Dio Error Message: ${e.message}');
+          debugPrint('Dio Response Status: ${e.response?.statusCode}');
+          debugPrint('Dio Response Data: ${e.response?.data}');
+          debugPrint('Request URL: ${e.requestOptions.uri}');
 
-        if (response.statusCode == 200) {
-          final data = response.data;
-          
-          if (data == null) {
-            debugPrint('Response data is null');
-          } else if (data is Map && data['photos'] != null) {
-            final photos = data['photos'] as List;
-            debugPrint('Found ${photos.length} photos');
-            
-            for (int i = 0; i < photos.length; i++) {
-              final item = photos[i] as Map<String, dynamic>;
-              
-              if (item.containsKey('src')) {
-                final src = item['src'] as Map<String, dynamic>;
-                
-                final thumbnailUrl = src['medium'] as String? ?? 
-                                    src['small'] as String? ?? 
-                                    src['large'] as String? ?? '';
-                final fullImageUrl = src['original'] as String? ?? 
-                                    src['large2x'] as String? ??
-                                    src['large'] as String? ?? 
-                                    src['medium'] as String? ?? '';
-                
-                if (thumbnailUrl.isNotEmpty && fullImageUrl.isNotEmpty) {
-                  final photographer = item['photographer'] as String? ?? 'Unknown';
-                  final title = item['alt'] as String? ?? 'Wallpaper ${i + 1}';
-                  
-                  wallpapers.add(WallpaperModel(
-                    id: item['id']?.toString() ?? 'photo_$i',
-                    title: title,
-                    thumbnailUrl: thumbnailUrl,
-                    fullImageUrl: fullImageUrl,
-                    hero: photographer,
-                  ));
-                  debugPrint('✓ Added photo ${i + 1}: $title');
-                }
-              }
-            }
-            
-            debugPrint('Total wallpapers added: ${wallpapers.length}');
-            break;
-          } else {
-            debugPrint('✗ Invalid response structure: $data');
+          if (e.type == DioExceptionType.connectionTimeout ||
+              e.type == DioExceptionType.receiveTimeout ||
+              e.type == DioExceptionType.sendTimeout) {
             if (retryCount < maxRetries) {
               retryCount++;
               continue;
             }
-            break;
           }
-        } else {
-          debugPrint('✗ Pexels API Error: Status ${response.statusCode}');
-          debugPrint('Response body: ${response.data}');
-          if (retryCount < maxRetries) {
-            retryCount++;
-            continue;
-          }
-          break;
         }
-        } catch (e) {
-          debugPrint('✗ Exception fetching photos: $e');
-          if (e is DioException) {
-            debugPrint('Dio Error Type: ${e.type}');
-            debugPrint('Dio Error Message: ${e.message}');
-            debugPrint('Dio Response Status: ${e.response?.statusCode}');
-            debugPrint('Dio Response Data: ${e.response?.data}');
-            debugPrint('Request URL: ${e.requestOptions.uri}');
-            
-            if (e.type == DioExceptionType.connectionTimeout ||
-                e.type == DioExceptionType.receiveTimeout ||
-                e.type == DioExceptionType.sendTimeout) {
-              if (retryCount < maxRetries) {
-                retryCount++;
-                continue;
-              }
-            }
-          }
-          break;
-        }
+        break;
       }
-    } else {
-      debugPrint('Pexels API key is empty!');
     }
 
     if (wallpapers.isEmpty) {
-      debugPrint('No wallpapers fetched, using fallback images');
-      for (int i = 0; i < 10; i++) {
-        wallpapers.add(WallpaperModel(
-          id: 'fallback_$i',
-          title: 'Wallpaper ${i + 1}',
-          thumbnailUrl: 'https://picsum.photos/seed/wallpaper_$i/300/400',
-          fullImageUrl: 'https://picsum.photos/seed/wallpaper_$i/1080/1920',
-          hero: 'Pexels',
-        ));
-      }
+      return _getFallbackWallpapers();
     }
 
     return wallpapers;
+  }
+
+  List<WallpaperModel> _getFallbackWallpapers() {
+    debugPrint('No wallpapers fetched, using fallback images');
+    final List<WallpaperModel> fallback = [];
+    for (int i = 0; i < 10; i++) {
+      fallback.add(WallpaperModel(
+        id: 'fallback_$i',
+        title: 'Wallpaper ${i + 1}',
+        thumbnailUrl: 'https://picsum.photos/seed/wallpaper_$i/300/400',
+        fullImageUrl: 'https://picsum.photos/seed/wallpaper_$i/1080/1920',
+        hero: 'Pexels',
+      ));
+    }
+    return fallback;
   }
 }
 

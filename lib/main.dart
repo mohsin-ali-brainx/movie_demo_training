@@ -1,57 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:dio/dio.dart';
-import 'data/data_sources/wallpaper_remote_data_source.dart';
-import 'data/repositories/wallpaper_repository_impl.dart';
-import 'domain/use_cases/get_wallpapers.dart';
-import 'core/services/download_service.dart';
-import 'core/services/image_cache_service.dart';
+import 'core/injection/injection_container.dart' as di;
 import 'presentation/providers/wallpaper_provider.dart';
 import 'presentation/providers/download_provider.dart';
 import 'presentation/providers/cache_provider.dart';
 import 'presentation/providers/batch_operations_provider.dart';
 import 'presentation/screens/wallpaper_list_screen.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 30),
-      sendTimeout: const Duration(seconds: 30),
-    ),
-  );
-  final notificationsPlugin = FlutterLocalNotificationsPlugin();
-  final downloadService = DownloadService(dio, notificationsPlugin);
-  
-  final imageCacheService = ImageCacheService();
-  await imageCacheService.initialize();
-  
-  try {
-    await downloadService.initializeNotifications();
-  } catch (e) {
-  }
-
-  final remoteDataSource = WallpaperRemoteDataSourceImpl(dio);
-  final repository = WallpaperRepositoryImpl(remoteDataSource);
-  final getWallpapers = GetWallpapers(repository);
+  // Initialize all dependencies
+  await di.setupDependencies();
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => WallpaperProvider(getWallpapers),
+          create: (_) => di.getIt<WallpaperProvider>(),
         ),
         ChangeNotifierProvider(
-          create: (_) => DownloadProvider(downloadService),
+          create: (_) => di.getIt<DownloadProvider>(),
         ),
         ChangeNotifierProvider(
-          create: (_) => CacheProvider(imageCacheService),
+          create: (_) => di.getIt<CacheProvider>(),
         ),
         ChangeNotifierProvider(
-          create: (_) => BatchOperationsProvider(),
+          create: (_) => di.getIt<BatchOperationsProvider>(),
         ),
       ],
       child: const MyApp(),
