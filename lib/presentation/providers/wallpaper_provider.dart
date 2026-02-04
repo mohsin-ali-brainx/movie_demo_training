@@ -5,8 +5,9 @@ import '../../core/services/image_cache_service.dart';
 
 class WallpaperProvider with ChangeNotifier {
   final GetWallpapers getWallpapers;
+  final ImageCacheServiceInterface cacheService;
 
-  WallpaperProvider(this.getWallpapers);
+  WallpaperProvider(this.getWallpapers, this.cacheService);
 
   List<Wallpaper> _wallpapers = [];
   bool _isLoading = false;
@@ -83,7 +84,6 @@ class WallpaperProvider with ChangeNotifier {
   }
 
   void _preloadNextPageImages(List<Wallpaper> wallpapers) {
-    final cacheService = ImageCacheService();
     final thumbnailUrls = wallpapers.map((w) => w.thumbnailUrl).toList();
     cacheService.preloadImages(thumbnailUrls);
   }

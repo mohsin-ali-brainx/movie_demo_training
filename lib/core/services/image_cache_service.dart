@@ -3,17 +3,30 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/foundation.dart';
 
-class ImageCacheService {
-  static final ImageCacheService _instance = ImageCacheService._internal();
-  factory ImageCacheService() => _instance;
-  ImageCacheService._internal();
+/// Interface for image cache service to enable dependency injection and testing
+abstract class ImageCacheServiceInterface {
+  Future<void> initialize();
+  Future<File?> getCachedFile(String url);
+  Future<void> preloadImage(String url);
+  Future<void> preloadImages(List<String> urls);
+  Future<Map<String, dynamic>> getCacheStats();
+  Future<void> clearCache();
+  Future<void> clearOldCache({Duration? olderThan});
+  Future<void> removeCachedFile(String url);
+  Future<bool> isImageCached(String url);
+  CacheManager get cacheManager;
+}
 
+class ImageCacheService implements ImageCacheServiceInterface {
   static const String _cacheKey = 'wallpaperCache';
   static const int _maxCacheObjects = 200;
   static const Duration _cacheDuration = Duration(days: 30);
 
   late CacheManager _cacheManager;
 
+  ImageCacheService();
+
+  @override
   Future<void> initialize() async {
     _cacheManager = CacheManager(
       Config(
@@ -25,9 +38,11 @@ class ImageCacheService {
     debugPrint('Image cache service initialized');
   }
 
+  @override
   CacheManager get cacheManager => _cacheManager;
 
 
+  @override
   Future<File?> getCachedFile(String url) async {
     try {
       final file = await _cacheManager.getSingleFile(url);
@@ -41,6 +56,7 @@ class ImageCacheService {
     }
   }
 
+  @override
   Future<void> preloadImage(String url) async {
     try {
       await _cacheManager.getSingleFile(url);
@@ -50,12 +66,14 @@ class ImageCacheService {
     }
   }
 
+  @override
   Future<void> preloadImages(List<String> urls) async {
     for (final url in urls) {
       await preloadImage(url);
     }
   }
 
+  @override
   Future<Map<String, dynamic>> getCacheStats() async {
     try {
       final cacheDir = await _getCacheDirectory();
@@ -98,6 +116,7 @@ class ImageCacheService {
     }
   }
 
+  @override
   Future<void> clearCache() async {
     try {
       await _cacheManager.emptyCache();
@@ -107,6 +126,7 @@ class ImageCacheService {
     }
   }
 
+  @override
   Future<void> clearOldCache({Duration? olderThan}) async {
     try {
       final cacheDir = await _getCacheDirectory();
@@ -133,6 +153,7 @@ class ImageCacheService {
     }
   }
 
+  @override
   Future<void> removeCachedFile(String url) async {
     try {
       await _cacheManager.removeFile(url);
@@ -152,6 +173,7 @@ class ImageCacheService {
     }
   }
 
+  @override
   Future<bool> isImageCached(String url) async {
     try {
       final file = await getCachedFile(url);

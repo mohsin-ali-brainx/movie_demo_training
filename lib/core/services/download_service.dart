@@ -10,8 +10,9 @@ import 'image_compression_service.dart';
 class DownloadService {
   final Dio dio;
   final FlutterLocalNotificationsPlugin notificationsPlugin;
+  final ImageCompressionServiceInterface compressionService;
 
-  DownloadService(this.dio, this.notificationsPlugin);
+  DownloadService(this.dio, this.notificationsPlugin, this.compressionService);
 
   Future<bool> requestStoragePermission() async {
     if (Platform.isAndroid) {
@@ -110,7 +111,7 @@ class DownloadService {
       if (compress) {
         debugPrint('Starting image compression in isolate...');
         
-        final compressedPath = await ImageCompressionService.compressImage(
+        final compressedPath = await compressionService.compressImage(
           imagePath: tempPath,
           outputPath: finalPath,
           quality: quality,

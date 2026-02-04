@@ -2,8 +2,21 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
-class ImageCompressionService {
-  static Future<String?> compressImage({
+/// Interface for image compression service to enable dependency injection and testing
+abstract class ImageCompressionServiceInterface {
+  Future<String?> compressImage({
+    required String imagePath,
+    required String outputPath,
+    int quality = 85,
+    int? maxWidth,
+    int? maxHeight,
+  });
+  Future<Map<String, dynamic>> getImageInfo(String imagePath);
+}
+
+class ImageCompressionService implements ImageCompressionServiceInterface {
+  @override
+  Future<String?> compressImage({
     required String imagePath,
     required String outputPath,
     int quality = 85,
@@ -75,7 +88,8 @@ class ImageCompressionService {
     }
   }
 
-  static Future<Map<String, dynamic>> getImageInfo(String imagePath) async {
+  @override
+  Future<Map<String, dynamic>> getImageInfo(String imagePath) async {
     return await compute(_getImageInfoInIsolate, imagePath);
   }
 
@@ -104,6 +118,8 @@ class ImageCompressionService {
     }
   }
 }
+
+
 
 
 

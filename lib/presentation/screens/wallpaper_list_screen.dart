@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../providers/wallpaper_provider.dart';
-import '../../core/services/image_cache_service.dart';
+import '../providers/cache_provider.dart';
 import 'wallpaper_detail_screen.dart';
 import 'cache_settings_screen.dart';
 import 'batch_operations_screen.dart';
@@ -275,25 +275,29 @@ class _WallpaperCard extends StatelessWidget {
             children: [
               Hero(
                 tag: 'wallpaper_${wallpaper.id}',
-                child: CachedNetworkImage(
-                  imageUrl: wallpaper.thumbnailUrl,
-                  fit: BoxFit.cover,
-                  cacheManager: ImageCacheService().cacheManager,
-                  placeholder: (context, url) => Container(
-                    color: Colors.grey[900],
-                    child: const Center(
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
+                child: Consumer<CacheProvider>(
+                  builder: (context, cacheProvider, child) {
+                    return CachedNetworkImage(
+                      imageUrl: wallpaper.thumbnailUrl,
+                      fit: BoxFit.cover,
+                      cacheManager: cacheProvider.cacheService.cacheManager,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey[900],
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  errorWidget: (context, url, error) => Container(
-                    color: Colors.grey[900],
-                    child: const Icon(
-                      Icons.error,
-                      color: Colors.white,
-                    ),
-                  ),
+                      errorWidget: (context, url, error) => Container(
+                        color: Colors.grey[900],
+                        child: const Icon(
+                          Icons.error,
+                          color: Colors.white,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
               Container(

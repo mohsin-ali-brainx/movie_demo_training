@@ -6,6 +6,7 @@ import 'data/repositories/wallpaper_repository_impl.dart';
 import 'domain/use_cases/get_wallpapers.dart';
 import 'core/services/download_service.dart';
 import 'core/services/image_cache_service.dart';
+import 'core/services/image_compression_service.dart';
 import 'presentation/providers/wallpaper_provider.dart';
 import 'presentation/providers/download_provider.dart';
 import 'presentation/providers/cache_provider.dart';
@@ -24,7 +25,10 @@ void main() async {
     ),
   );
   final notificationsPlugin = FlutterLocalNotificationsPlugin();
-  final downloadService = DownloadService(dio, notificationsPlugin);
+  
+  // Initialize services
+  final imageCompressionService = ImageCompressionService();
+  final downloadService = DownloadService(dio, notificationsPlugin, imageCompressionService);
   
   final imageCacheService = ImageCacheService();
   await imageCacheService.initialize();
@@ -42,7 +46,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => WallpaperProvider(getWallpapers),
+          create: (_) => WallpaperProvider(getWallpapers, imageCacheService),
         ),
         ChangeNotifierProvider(
           create: (_) => DownloadProvider(downloadService),

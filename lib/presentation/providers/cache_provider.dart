@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/services/image_cache_service.dart';
 
 class CacheProvider with ChangeNotifier {
-  final ImageCacheService cacheService;
+  final ImageCacheServiceInterface cacheService;
 
   CacheProvider(this.cacheService);
 
@@ -68,6 +68,8 @@ class CacheProvider with ChangeNotifier {
     }
   }
 }
+
+
 
 
 

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../domain/entities/wallpaper.dart';
-import '../../core/services/image_cache_service.dart';
 import '../providers/download_provider.dart';
+import '../providers/cache_provider.dart';
 
 class WallpaperDetailScreen extends StatelessWidget {
   final Wallpaper wallpaper;
@@ -79,22 +79,26 @@ class WallpaperDetailScreen extends StatelessWidget {
           maxScale: 4.0,
           child: Hero(
             tag: 'wallpaper_${wallpaper.id}',
-            child: CachedNetworkImage(
-              imageUrl: wallpaper.fullImageUrl,
-              fit: BoxFit.contain,
-              cacheManager: ImageCacheService().cacheManager,
-              placeholder: (context, url) => const Center(
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                ),
-              ),
-              errorWidget: (context, url, error) => const Center(
-                child: Icon(
-                  Icons.error,
-                  color: Colors.white,
-                  size: 64,
-                ),
-              ),
+            child: Consumer<CacheProvider>(
+              builder: (context, cacheProvider, child) {
+                return CachedNetworkImage(
+                  imageUrl: wallpaper.fullImageUrl,
+                  fit: BoxFit.contain,
+                  cacheManager: cacheProvider.cacheService.cacheManager,
+                  placeholder: (context, url) => const Center(
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                    ),
+                  ),
+                  errorWidget: (context, url, error) => const Center(
+                    child: Icon(
+                      Icons.error,
+                      color: Colors.white,
+                      size: 64,
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),
