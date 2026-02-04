@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import '../../core/services/download_service.dart';
+import '../../core/errors/exceptions.dart';
+import '../../core/errors/error_mapper.dart';
+import '../../core/errors/error_messages.dart';
 
 class DownloadProvider with ChangeNotifier {
   final DownloadService downloadService;
@@ -7,8 +10,12 @@ class DownloadProvider with ChangeNotifier {
   DownloadProvider(this.downloadService);
 
   final Map<String, DownloadProgress> _downloads = {};
+  AppException? _lastError;
 
   Map<String, DownloadProgress> get downloads => _downloads;
+  AppException? get lastError => _lastError;
+  String? get errorMessage => _lastError != null ? ErrorMessages.getMessage(_lastError!) : null;
+  String? get errorTitle => _lastError != null ? ErrorMessages.getTitle(_lastError!) : null;
 
   DownloadProgress? getDownloadProgress(String id) {
     return _downloads[id];
@@ -21,6 +28,7 @@ class DownloadProvider with ChangeNotifier {
     bool compress = true,
     int quality = 85,
   }) async {
+    _lastError = null;
     _downloads[id] = DownloadProgress(
       id: id,
       progress: 0,
@@ -30,40 +38,40 @@ class DownloadProvider with ChangeNotifier {
     );
     notifyListeners();
 
-    final notificationId = id.hashCode.abs();
+    try {
+      final notificationId = id.hashCode.abs();
 
-    await downloadService.showDownloadNotification(
-      notificationId: notificationId,
-      title: fileName,
-      progress: 0,
-      maxProgress: 100,
-    );
+      await downloadService.showDownloadNotification(
+        notificationId: notificationId,
+        title: fileName,
+        progress: 0,
+        maxProgress: 100,
+      );
 
-    final filePath = await downloadService.downloadWallpaper(
-      url,
-      fileName,
-      (received, total) {
-        _downloads[id] = DownloadProgress(
-          id: id,
-          progress: received,
-          total: total,
-          isDownloading: true,
-          isComplete: false,
-        );
-        notifyListeners();
+      final filePath = await downloadService.downloadWallpaper(
+        url,
+        fileName,
+        (received, total) {
+          _downloads[id] = DownloadProgress(
+            id: id,
+            progress: received,
+            total: total,
+            isDownloading: true,
+            isComplete: false,
+          );
+          notifyListeners();
 
-        downloadService.showDownloadNotification(
-          notificationId: notificationId,
-          title: fileName,
-          progress: received,
-          maxProgress: total,
-        );
-      },
-      compress: compress,
-      quality: quality,
-    );
+          downloadService.showDownloadNotification(
+            notificationId: notificationId,
+            title: fileName,
+            progress: received,
+            maxProgress: total,
+          );
+        },
+        compress: compress,
+        quality: quality,
+      );
 
-    if (filePath != null) {
       final finalTotal = _downloads[id]?.total ?? 100;
       
       _downloads[id] = DownloadProgress(
@@ -84,7 +92,19 @@ class DownloadProvider with ChangeNotifier {
         isComplete: true,
         filePath: filePath,
       );
-    } else {
+    } on AppException catch (e) {
+      _lastError = e;
+      _downloads[id] = DownloadProgress(
+        id: id,
+        progress: 0,
+        total: 100,
+        isDownloading: false,
+        isComplete: false,
+        hasError: true,
+      );
+      notifyListeners();
+    } catch (e) {
+      _lastError = ErrorMapper.mapGenericException(e);
       _downloads[id] = DownloadProgress(
         id: id,
         progress: 0,
@@ -95,7 +115,11 @@ class DownloadProvider with ChangeNotifier {
       );
       notifyListeners();
     }
+  }
 
+  /// Clears the last error
+  void clearError() {
+    _lastError = null;
     notifyListeners();
   }
 }

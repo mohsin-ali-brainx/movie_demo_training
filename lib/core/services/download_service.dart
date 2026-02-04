@@ -5,6 +5,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/material.dart';
 import 'image_compression_service.dart';
+import '../errors/exceptions.dart';
+import '../errors/error_mapper.dart';
 
 
 class DownloadService {
@@ -37,13 +39,20 @@ class DownloadService {
       if (await Permission.storage.isPermanentlyDenied ||
           await Permission.photos.isPermanentlyDenied) {
         await openAppSettings();
+        throw PermissionException(
+          'Storage permission is required to download files. Please grant permission in settings.',
+          code: 'PERMISSION_DENIED',
+        );
       }
-      return false;
+      throw PermissionException(
+        'Storage permission denied',
+        code: 'PERMISSION_DENIED',
+      );
     }
     return true;
   }
 
-  Future<String?> downloadWallpaper(
+  Future<String> downloadWallpaper(
     String url,
     String fileName,
     Function(int received, int total)? onProgress, {
@@ -53,10 +62,7 @@ class DownloadService {
     int? maxHeight,
   }) async {
     try {
-      final hasPermission = await requestStoragePermission();
-      if (!hasPermission) {
-        return null;
-      }
+      await requestStoragePermission();
 
       Directory directory;
       if (Platform.isAndroid) {
@@ -73,7 +79,11 @@ class DownloadService {
                   await directory.create(recursive: true);
                 }
               } else {
-                throw Exception('Cannot access storage');
+                throw StorageException(
+                  'Cannot access storage directory',
+                  code: 'STORAGE_ACCESS_ERROR',
+                  originalError: e,
+                );
               }
             }
           }
@@ -85,7 +95,11 @@ class DownloadService {
               await directory.create(recursive: true);
             }
           } else {
-            throw Exception('Cannot access storage: $e');
+            throw StorageException(
+              'Cannot access storage directory',
+              code: 'STORAGE_ACCESS_ERROR',
+              originalError: e,
+            );
           }
         }
       } else {
@@ -97,15 +111,19 @@ class DownloadService {
       
       debugPrint('Downloading to: $tempPath');
 
-      await dio.download(
-        url,
-        tempPath,
-        onReceiveProgress: (received, total) {
-          if (onProgress != null) {
-            onProgress(received, total);
-          }
-        },
-      );
+      try {
+        await dio.download(
+          url,
+          tempPath,
+          onReceiveProgress: (received, total) {
+            if (onProgress != null) {
+              onProgress(received, total);
+            }
+          },
+        );
+      } on DioException catch (e) {
+        throw ErrorMapper.mapDioException(e);
+      }
 
       if (compress) {
         debugPrint('Starting image compression in isolate...');
@@ -136,9 +154,15 @@ class DownloadService {
         File(tempPath).renameSync(finalPath);
         return finalPath;
       }
+    } on AppException {
+      rethrow;
     } catch (e) {
       debugPrint('Download error: $e');
-      return null;
+      throw StorageException(
+        'Failed to download file: ${e.toString()}',
+        code: 'DOWNLOAD_ERROR',
+        originalError: e,
+      );
     }
   }
 

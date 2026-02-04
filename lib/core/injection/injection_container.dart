@@ -9,6 +9,7 @@ import '../../domain/use_cases/get_wallpapers.dart';
 import '../../core/services/download_service.dart';
 import '../../core/services/image_cache_service.dart';
 import '../../core/interceptors/auth_interceptor.dart';
+import '../../core/interceptors/error_interceptor.dart';
 import '../../presentation/providers/wallpaper_provider.dart';
 import '../../presentation/providers/download_provider.dart';
 import '../../presentation/providers/cache_provider.dart';
@@ -26,7 +27,7 @@ Future<void> setupDependencies() async {
 
   // ==================== Dio Instances ====================
   
-  // Dio instance for Pexels API with auth interceptor
+  // Dio instance for Pexels API with auth and error interceptors
   getIt.registerLazySingleton<Dio>(
     () {
       final dio = Dio(
@@ -36,7 +37,10 @@ Future<void> setupDependencies() async {
           sendTimeout: const Duration(seconds: 30),
         ),
       );
-      dio.interceptors.add(AuthInterceptor(pexelsApiKey));
+      dio.interceptors.addAll([
+        AuthInterceptor(pexelsApiKey),
+        ErrorInterceptor(),
+      ]);
       return dio;
     },
     instanceName: 'pexelsDio',
